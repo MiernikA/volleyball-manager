@@ -87,8 +87,7 @@ export interface MatchState {
 
 /**
  * Przyczyna zakończenia akcji. Opisuje, kto zdobył punkt i dlaczego.
- * W SIM-01 wymiana jest atomowa: liczy się tylko jej wynik.
- * Fazy pośrednie (przyjęcie, rozegranie, obrona) dojdą w kolejnych ticketach.
+ * Przebieg wymiany krok po kroku opisuje `RallyAction[]`.
  */
 export type RallyEndReason =
   | 'ace' // as serwisowy — punkt dla zagrywających
@@ -111,11 +110,36 @@ export interface RallyContext {
   teams: Readonly<Record<TeamSide, MatchTeamInput>>;
 }
 
+/** Jakość przyjęcia lub obrony — decyduje, jakie opcje ma rozgrywający. */
+export type BallQuality = 'perfect' | 'positive' | 'negative';
+
+interface RallyActionBase {
+  /** Drużyna wykonująca zagranie. */
+  side: TeamSide;
+  playerId: PlayerId;
+}
+
+/**
+ * Pojedyncze zagranie w wymianie. Lista zagrań czyta się jak relacja: kto zagrywał, kto przyjął,
+ * kto rozegrał, kto atakował i jak to się skończyło. Ostatnie zagranie rozstrzyga wymianę.
+ */
+export type RallyAction =
+  | (RallyActionBase & { type: 'serve'; result: 'in' | 'ace' | 'error' })
+  | (RallyActionBase & { type: 'reception'; result: BallQuality | 'error' })
+  | (RallyActionBase & { type: 'set'; targetId: PlayerId; result: 'ok' | 'error' })
+  | (RallyActionBase & { type: 'attack'; result: 'kill' | 'error' | 'blocked' | 'in_play' })
+  | (RallyActionBase & { type: 'block'; result: 'point' | 'touch' | 'net_fault' })
+  | (RallyActionBase & { type: 'dig'; result: BallQuality });
+
+export type RallyActionType = RallyAction['type'];
+
 export interface RallyOutcome {
   winner: TeamSide;
   reason: RallyEndReason;
   /** Zawodnik, któremu przypisujemy akcję (autor punktu albo błędu). */
   playerId: PlayerId;
+  /** Przebieg wymiany od zagrywki do ostatniego zagrania. */
+  actions: readonly RallyAction[];
 }
 
 /**
@@ -151,6 +175,7 @@ export type MatchEvent =
       reason: RallyEndReason;
       playerId: PlayerId;
       score: Score;
+      actions: readonly RallyAction[];
     })
   | (EventBase & { type: 'rotated'; side: TeamSide; rotation: Rotation })
   | (EventBase & { type: 'set_ended'; set: SetNumber; winner: TeamSide; score: Score })

@@ -111,6 +111,7 @@ export function playRally(
     reason: outcome.reason,
     playerId: outcome.playerId,
     score: points,
+    actions: outcome.actions,
   });
 
   const setWonBy = setWinner(points, currentSet.number, rules);

@@ -1,4 +1,15 @@
-import type { MatchInput, MatchRules, PlayerId, Rotation, RotationSlot, Score, SetNumber, TeamSide } from './types';
+import type {
+  MatchInput,
+  MatchRules,
+  MatchTeamInput,
+  PlayerId,
+  PlayerRole,
+  Rotation,
+  RotationSlot,
+  Score,
+  SetNumber,
+  TeamSide,
+} from './types';
 
 export const rotationSlots: readonly RotationSlot[] = [1, 2, 3, 4, 5, 6];
 export const frontRowSlots: readonly RotationSlot[] = [2, 3, 4];
@@ -52,6 +63,28 @@ export function rotate(rotation: Rotation): Rotation {
 
 export const playersInSlots = (rotation: Rotation, slots: readonly RotationSlot[]): PlayerId[] =>
   slots.map(slot => rotation[slot]);
+
+export interface CourtPlayer {
+  slot: RotationSlot;
+  playerId: PlayerId;
+  role: PlayerRole;
+  frontRow: boolean;
+}
+
+/**
+ * Szóstka faktycznie na boisku w czasie wymiany. Libero zastępuje środkowego z drugiej linii,
+ * chyba że ten środkowy właśnie zagrywa (strefa 1 drużyny zagrywającej).
+ */
+export function courtLineup(team: MatchTeamInput, rotation: Rotation, serving: boolean): CourtPlayer[] {
+  const roles = new Map(team.players.map(player => [player.id, player.role]));
+  return rotationSlots.map(slot => {
+    const playerId = rotation[slot];
+    const role = roles.get(playerId) ?? 'OH';
+    const frontRow = frontRowSlots.includes(slot);
+    const liberoIn = team.liberoId !== null && role === 'MB' && !frontRow && !(serving && slot === 1);
+    return liberoIn ? { slot, playerId: team.liberoId!, role: 'L', frontRow } : { slot, playerId, role, frontRow };
+  });
+}
 
 // ── Walidacja wejścia ────────────────────────────────────────────────────────
 

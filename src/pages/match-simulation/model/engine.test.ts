@@ -151,6 +151,7 @@ describe('wstrzykiwany resolver wymiany', () => {
       winner: 'A',
       reason: 'ace',
       playerId: context.rotations[context.serving][1],
+      actions: [{ type: 'serve', side: context.serving, playerId: context.rotations[context.serving][1], result: 'ace' }],
     });
     const result = simulateMatch(exampleMatchInput, createSeededRng(1), alwaysA);
     expect(result.winner).toBe('A');
@@ -167,6 +168,7 @@ describe('wstrzykiwany resolver wymiany', () => {
       winner: context.rallyNumber % 2 ? 'A' : 'B',
       reason: 'attack_kill',
       playerId: context.rotations.A[1],
+      actions: [],
     });
     expect(() => simulateMatch(exampleMatchInput, createSeededRng(1), alternate)).toThrow(
       `limit ${defaultRules.maxRalliesPerSet} wymian`,
